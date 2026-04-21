@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Fundos de Investimento</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        :root {
+            --primary: #1e40af;
+            --primary-light: #3b82f6;
+            --bg: #f1f5f9;
+            --card: #fffff1;
+            --text: #0f172a;
+            --text-light: #475569;
+            --positive: #10b981;
+            --negative: #ef4444;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 2px 1px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1400px;
+            background: var(--card);
+            padding: 2px;
+            border-radius: 32px;
+            box-shadow: 0 10px 35px -12px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin: 0 0 10px 0;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+
+        .data-hora-global {
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            border-radius: 20px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 2px solid #764ba2;
+        }
+
+        .data-hora-title {
+            font-weight: 700;
+            color: #5b21b6;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+
+        .data-hora-inputs {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .data-hora-inputs div {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .data-hora-inputs label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-light);
+            margin-bottom: 5px;
+        }
+
+        .data-hora-inputs input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 0.9rem;
+            background: white;
+            cursor: pointer;
+        }
+
+        .data-hora-inputs input:focus {
+            border-color: var(--primary-light);
+            outline: none;
+        }
+
+        .categorias-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .categoria-card {
+            background: #f8fafc;
+            border-radius: 20px;
+            padding: 15px;
+            border: 1px solid var(--border);
+            transition: all 0.2s;
+        }
+
+        .categoria-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+        .categoria-titulo {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--primary);
+            text-align: center;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .input-valor-area {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+
+        .valor-input-wrapper {
+            flex: 2;
+            min-width: 120px;
+        }
+
+        .valor-input-wrapper input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            text-align: center;
+            background: white;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .valor-input-wrapper input:focus {
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+        }
+
+        .botoes-sinal {
+            display: flex;
+            gap: 5px;
+            flex: 1;
+        }
+
+        .btn-sinal {
+            flex: 1;
+            padding: 8px 0;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #e2e8f0;
+            color: var(--text);
+        }
+
+        .btn-sinal.positivo {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .btn-sinal.positivo.ativo {
+            background: var(--positive);
+            color: white;
+            box-shadow: 0 2px 6px rgba(16,185,129,0.3);
+        }
+
+        .btn-sinal.negativo {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .btn-sinal.negativo.ativo {
+            background: var(--negative);
+            color: white;
+            box-shadow: 0 2px 6px rgba(239,68,68,0.3);
+        }
+
+        .btn-sinal:active {
+            transform: scale(0.96);
+        }
+
+        .btn-registro-multiplo {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 40px;
+            font-weight: 800;
+            font-size: 1.1rem;
+            cursor: pointer;
+            margin: 20px 0 20px 0;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-registro-multiplo:active {
+            transform: scale(0.98);
+        }
+
+        .totals-global {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .total-card {
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            border-radius: 20px;
+            padding: 12px 24px;
+            text-align: center;
+            border: 2px solid #764ba2;
+            font-family: 'Courier New', Courier, monospace;
+            min-width: 240px;
+        }
+
+        .total-card .label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            font-weight: 600;
+            color: var(--text-light);
+            letter-spacing: 0.5px;
+        }
+
+        .total-card .value {
+            font-size: 1.4rem;
+            font-weight: 800;
+            margin-top: 6px;
+        }
+
+        .positive-value {
+            color: var(--positive);
+        }
+        .negative-value {
+            color: var(--negative);
+        }
+
+        .graficos-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .grafico-wrapper {
+            background: white;
+            border-radius: 20px;
+            padding: 15px;
+            border: 1px solid var(--border);
+        }
+
+        .grafico-titulo {
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 15px;
+            color: var(--primary);
+            font-size: 1rem;
+        }
+
+        canvas {
+            max-height: 400px;
+            min-height: 350px;
+            height: auto;
+            width: 100%;
+        }
+
+        .reset-btn {
+            background-color: #f1f5f9;
+            color: #b91c1c;
+            border: 1px solid #e2e8f0;
+            margin-top: 20px;
+            width: 100%;
+            padding: 12px;
+            border-radius: 40px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .reset-btn:active {
+            background-color: #fee2e2;
+            transform: scale(0.97);
+        }
+
+        .info-note {
+            font-size: 0.75rem;
+            text-align: center;
+            margin-top: 15px;
+            color: var(--text-light);
+            background: #f8fafc;
+            padding: 10px;
+            border-radius: 40px;
+        }
+
+        @media (max-width: 850px) {
+            .categorias-grid {
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            }
+        }
+        @media (max-width: 768px) {
+            .graficos-container {
+                grid-template-columns: 1fr;
+            }
+            .total-card .value {
+                font-size: 1.2rem;
+            }
+            canvas {
+                max-height: 300px;
+                min-height: 250px;
+            }
+        }
+
+        @media (max-width: 550px) {
+            .input-valor-area {
+                flex-direction: column;
+            }
+            .botoes-sinal {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>💰 Fundos de Investimento</h1>
+    
+    <div class="data-hora-global">
+        <div class="data-hora-title">📅 Data e Hora; editáveis</div>
+        <div class="data-hora-inputs">
+            <div>
+                <label>📆 Data</label>
+                <input type="date" id="dataRegistro">
+            </div>
+            <div>
+                <label>⏰ Hora</label>
+                <input type="time" id="horaRegistro" step="1">
+            </div>
+        </div>
+    </div>
+
+    <div class="categorias-grid">
+        <!-- Categoria A -->
+        <div class="categoria-card">
+            <div class="categoria-titulo">📌 F. Acções</div>
+            <div class="input-valor-area">
+                <div class="valor-input-wrapper">
+                    <input type="number" id="valorA" step="any" placeholder="Valor" value="">
+                </div>
+                <div class="botoes-sinal">
+                    <button class="btn-sinal positivo" data-cat="A" data-tipo="positivo">Positivo</button>
+                    <button class="btn-sinal negativo" data-cat="A" data-tipo="negativo">Negativo</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Categoria B -->
+        <div class="categoria-card">
+            <div class="categoria-titulo">📌 F. Monetário</div>
+            <div class="input-valor-area">
+                <div class="valor-input-wrapper">
+                    <input type="number" id="valorB" step="any" placeholder="Valor" value="">
+                </div>
+                <div class="botoes-sinal">
+                    <button class="btn-sinal positivo" data-cat="B" data-tipo="positivo">Positivo</button>
+                    <button class="btn-sinal negativo" data-cat="B" data-tipo="negativo">Negativo</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Categoria C -->
+        <div class="categoria-card">
+            <div class="categoria-titulo">📌 PPR</div>
+            <div class="input-valor-area">
+                <div class="valor-input-wrapper">
+                    <input type="number" id="valorC" step="any" placeholder="Valor" value="">
+                </div>
+                <div class="botoes-sinal">
+                    <button class="btn-sinal positivo" data-cat="C" data-tipo="positivo">Positivo</button>
+                    <button class="btn-sinal negativo" data-cat="C" data-tipo="negativo">Negativo</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Categoria D -->
+        <div class="categoria-card">
+            <div class="categoria-titulo">📌 Caixa Fundos</div>
+            <div class="input-valor-area">
+                <div class="valor-input-wrapper">
+                    <input type="number" id="valorD" step="any" placeholder="Valor" value="">
+                </div>
+                <div class="botoes-sinal">
+                    <button class="btn-sinal positivo" data-cat="D" data-tipo="positivo">Positivo</button>
+                    <button class="btn-sinal negativo" data-cat="D" data-tipo="negativo">Negativo</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Categoria E (nova 5ª entrada) -->
+        <div class="categoria-card">
+            <div class="categoria-titulo">📌 Criptomoedas</div>
+            <div class="input-valor-area">
+                <div class="valor-input-wrapper">
+                    <input type="number" id="valorE" step="any" placeholder="Valor" value="">
+                </div>
+                <div class="botoes-sinal">
+                    <button class="btn-sinal positivo" data-cat="E" data-tipo="positivo">Positivo</button>
+                    <button class="btn-sinal negativo" data-cat="E" data-tipo="negativo">Negativo</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button class="btn-registro-multiplo" id="btnRegistroMultiplo">
+        📝 Registar movimentos 
+    </button>
+
+    <div class="totals-global">
+        <div class="total-card saldo-total">
+            <div class="label">💰 SALDO TOTAL (Último registo)</div>
+            <div class="value" id="saldoTotal">0.00 €</div>
+        </div>
+    </div>
+
+    <div class="graficos-container">
+        <div class="grafico-wrapper">
+            <div class="grafico-titulo">📊 Variação por item</div>
+            <canvas id="graficoCategorias"></canvas>
+        </div>
+        <div class="grafico-wrapper">
+            <div class="grafico-titulo">💹 Saldo atual</div>
+            <canvas id="graficoSaldoTotal"></canvas>
+        </div>
+    </div>
+
+    <button class="reset-btn" id="resetBtn">🗑️ Limpar todo o histórico</button>
+    <div class="info-note">
+        💡 Preencha os valores das 5 categorias (pode ser zero), escolha ENTRADA (+) ou SAÍDA (-) para cada uma.<br>
+        📅 Defina a data e hora e clique no botão para registrar TODAS as 5 categorias de uma só vez.<br>
+        📈 Cada registo aparece como um ponto nos gráficos (valores individuais). O Saldo atual exibido é a SOMA dos valores do ÚLTIMO registo.<br>
+        🔁 Os campos de entrada mostram automaticamente os últimos valores registados para cada categoria.<br>
+        ⚠️ Todos os 5 campos devem estar preenchidos (mesmo com 0) para permitir o registo.
+    </div>
+</div>
+
+<script>
+    // Estrutura: cada registo guarda os valores brutos (já com sinal) para 5 categorias: A, B, C, D, E
+    let historicoEventos = JSON.parse(localStorage.getItem('emCaixaEventosRaw5')) || [];
+    
+    let graficoCategorias = null;
+    let graficoSaldoTotal = null;
+
+    let sinalSelecionado = {
+        A: 'positivo',
+        B: 'positivo',
+        C: 'positivo',
+        D: 'positivo',
+        E: 'positivo'
+    };
+
+    // ================= UTILITÁRIOS =================
+    function formatarMoeda(valor) {
+        let numero = valor.toFixed(2);
+        let partes = numero.split('.');
+        let parteInteira = partes[0];
+        let parteDecimal = partes[1];
+        parteInteira = parteInteira.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+        return `${parteInteira}.${parteDecimal} €`;
+    }
+
+    function converterDataHoraParaTimestamp(dataHoraStr) {
+        const [dataPart, horaPart] = dataHoraStr.split(' ');
+        if (!dataPart || !horaPart) return 0;
+        const [dia, mes, ano] = dataPart.split('/');
+        const dataISO = `${ano}-${mes}-${dia}T${horaPart}`;
+        return new Date(dataISO).getTime();
+    }
+
+    function inicializarDataHora() {
+        const agora = new Date();
+        const dataAtual = agora.toISOString().split('T')[0];
+        const horaAtual = agora.toTimeString().split(' ')[0].slice(0, 8);
+        const dataInput = document.getElementById('dataRegistro');
+        const horaInput = document.getElementById('horaRegistro');
+        if (dataInput && !dataInput.value) dataInput.value = dataAtual;
+        if (horaInput && !horaInput.value) horaInput.value = horaAtual;
+    }
+
+    function obterDataHoraPersonalizada() {
+        const dataInput = document.getElementById('dataRegistro');
+        const horaInput = document.getElementById('horaRegistro');
+        let data = dataInput ? dataInput.value : '';
+        let hora = horaInput ? horaInput.value : '';
+        if (!data || !hora) {
+            const agora = new Date();
+            if (!data) data = agora.toISOString().split('T')[0];
+            if (!hora) hora = agora.toTimeString().split(' ')[0].slice(0, 8);
+        }
+        const [ano, mes, dia] = data.split('-');
+        const dataFormatada = `${dia}/${mes}/${ano}`;
+        const horaFormatada = hora;
+        return { dataFormatada, horaFormatada };
+    }
+
+    // ================= BOTÕES DE SINAL =================
+    function atualizarBotoesAtivos() {
+        const categorias = ['A', 'B', 'C', 'D', 'E'];
+        categorias.forEach(cat => {
+            const btnPos = document.querySelector(`.btn-sinal.positivo[data-cat="${cat}"]`);
+            const btnNeg = document.querySelector(`.btn-sinal.negativo[data-cat="${cat}"]`);
+            if (sinalSelecionado[cat] === 'positivo') {
+                btnPos?.classList.add('ativo');
+                btnNeg?.classList.remove('ativo');
+            } else {
+                btnNeg?.classList.add('ativo');
+                btnPos?.classList.remove('ativo');
+            }
+        });
+    }
+
+    function handlerSinal(e) {
+        const btn = e.currentTarget;
+        const categoria = btn.getAttribute('data-cat');
+        const tipo = btn.getAttribute('data-tipo');
+        if (categoria && tipo) {
+            sinalSelecionado[categoria] = tipo;
+            atualizarBotoesAtivos();
+        }
+    }
+
+    function configurarBotoesSinal() {
+        const botoesSinal = document.querySelectorAll('.btn-sinal');
+        botoesSinal.forEach(btn => {
+            btn.removeEventListener('click', handlerSinal);
+            btn.addEventListener('click', handlerSinal);
+        });
+    }
+
+    // ================= PREENCHER CAMPOS COM ÚLTIMO REGISTO =================
+    function preencherCamposComUltimoRegisto() {
+        if (!historicoEventos.length) return;
+        const eventosOrdenados = [...historicoEventos].sort((a,b) => 
+            converterDataHoraParaTimestamp(b.data) - converterDataHoraParaTimestamp(a.data)
+        );
+        const ultimo = eventosOrdenados[0];
+        document.getElementById('valorA').value = ultimo.A;
+        document.getElementById('valorB').value = ultimo.B;
+        document.getElementById('valorC').value = ultimo.C;
+        document.getElementById('valorD').value = ultimo.D;
+        document.getElementById('valorE').value = ultimo.E;
+        
+        sinalSelecionado.A = ultimo.A >= 0 ? 'positivo' : 'negativo';
+        sinalSelecionado.B = ultimo.B >= 0 ? 'positivo' : 'negativo';
+        sinalSelecionado.C = ultimo.C >= 0 ? 'positivo' : 'negativo';
+        sinalSelecionado.D = ultimo.D >= 0 ? 'positivo' : 'negativo';
+        sinalSelecionado.E = ultimo.E >= 0 ? 'positivo' : 'negativo';
+        atualizarBotoesAtivos();
+    }
+    
+    // ================= REGISTO (todos os 5 campos obrigatórios) =================
+    function registrarEventoCompleto() {
+        const categorias = ['A', 'B', 'C', 'D', 'E'];
+        const valores = { A: 0, B: 0, C: 0, D: 0, E: 0 };
+        let camposVazios = [];
+        
+        for (const cat of categorias) {
+            const inputEl = document.getElementById(`valor${cat}`);
+            const raw = inputEl?.value;
+            // Verificar se o campo está vazio (string vazia ou apenas espaços)
+            if (raw === null || raw.trim() === "") {
+                camposVazios.push(cat);
+                continue;
+            }
+            const valorNum = parseFloat(raw);
+            if (isNaN(valorNum)) {
+                camposVazios.push(cat);
+                continue;
+            }
+            const tipoSinal = sinalSelecionado[cat];
+            if (tipoSinal === 'positivo') {
+                valores[cat] = Math.abs(valorNum);
+            } else {
+                valores[cat] = -Math.abs(valorNum);
+            }
+        }
+        
+        // Se houver campos vazios, impedir registo
+        if (camposVazios.length > 0) {
+            const nomes = camposVazios.map(cat => {
+                if (cat === 'A') return 'F. Acções';
+                if (cat === 'B') return 'F. Monetário';
+                if (cat === 'C') return 'PPR';
+                if (cat === 'D') return 'Caixa Fundos';
+                return 'Outros Fundos';
+            }).join(', ');
+            alert(`⚠️ Todos os 5 campos devem estar preenchidos. Campos em falta: ${nomes}\nPor favor, preencha mesmo com zero se não houver movimento.`);
+            return;
+        }
+        
+        const { dataFormatada, horaFormatada } = obterDataHoraPersonalizada();
+        const dataHoraCompleta = `${dataFormatada} ${horaFormatada}`;
+        
+        const novoEvento = {
+            data: dataHoraCompleta,
+            A: valores.A,
+            B: valores.B,
+            C: valores.C,
+            D: valores.D,
+            E: valores.E
+        };
+        
+        historicoEventos.push(novoEvento);
+        historicoEventos.sort((a,b) => converterDataHoraParaTimestamp(a.data) - converterDataHoraParaTimestamp(b.data));
+        localStorage.setItem('emCaixaEventosRaw5', JSON.stringify(historicoEventos));
+        
+        // Resumo para o utilizador
+        const resumo = [];
+        for (const cat of categorias) {
+            const val = valores[cat];
+            const tipoTexto = val >= 0 ? 'ENTRADA' : 'SAÍDA';
+            let nome = '';
+            if (cat === 'A') nome = 'F. Acções';
+            else if (cat === 'B') nome = 'F. Monetário';
+            else if (cat === 'C') nome = 'PPR';
+            else if (cat === 'D') nome = 'Caixa Fundos';
+            else nome = 'Criptomoedas';
+            resumo.push(`${nome}: ${tipoTexto} de ${formatarMoeda(Math.abs(val))}`);
+        }
+        const somaUltimo = valores.A + valores.B + valores.C + valores.D + valores.E;
+        alert(`✅ Registro concluído!\n\n📅 Data/Hora: ${dataFormatada} às ${horaFormatada}\n\n${resumo.join('\n')}\n\n💰 Soma deste registo: ${formatarMoeda(somaUltimo)}\n\n📊 Os gráficos foram atualizados.`);
+        
+        atualizarInterface();
+    }
+    
+    // ================= OBTENÇÃO DOS DADOS PARA GRÁFICOS (SEM ACUMULAÇÃO) =================
+    function obterDadosGraficos() {
+        const labels = [];
+        const valoresA = [];
+        const valoresB = [];
+        const valoresC = [];
+        const valoresD = [];
+        const valoresE = [];
+        const somaPorRegisto = [];
+        
+        const eventosOrdenados = [...historicoEventos].sort((a,b) => 
+            converterDataHoraParaTimestamp(a.data) - converterDataHoraParaTimestamp(b.data)
+        );
+        
+        for (const ev of eventosOrdenados) {
+            labels.push(ev.data);
+            valoresA.push(ev.A);
+            valoresB.push(ev.B);
+            valoresC.push(ev.C);
+            valoresD.push(ev.D);
+            valoresE.push(ev.E);
+            somaPorRegisto.push(ev.A + ev.B + ev.C + ev.D + ev.E);
+        }
+        
+        let saldoUltimoRegisto = 0;
+        if (eventosOrdenados.length > 0) {
+            const ultimo = eventosOrdenados[eventosOrdenados.length - 1];
+            saldoUltimoRegisto = ultimo.A + ultimo.B + ultimo.C + ultimo.D + ultimo.E;
+        }
+        
+        return { labels, valoresA, valoresB, valoresC, valoresD, valoresE, somaPorRegisto, saldoUltimoRegisto };
+    }
+    
+    // ================= ATUALIZAÇÃO DA INTERFACE =================
+    function atualizarInterface() {
+        const { labels, valoresA, valoresB, valoresC, valoresD, valoresE, somaPorRegisto, saldoUltimoRegisto } = obterDadosGraficos();
+        
+        const elemSaldoTotal = document.getElementById('saldoTotal');
+        if (elemSaldoTotal) {
+            elemSaldoTotal.innerText = formatarMoeda(saldoUltimoRegisto);
+            if (saldoUltimoRegisto > 0) elemSaldoTotal.classList.add('positive-value');
+            else if (saldoUltimoRegisto < 0) elemSaldoTotal.classList.add('negative-value');
+            else elemSaldoTotal.classList.remove('positive-value', 'negative-value');
+        }
+        
+        renderizarGraficoCategorias(labels, valoresA, valoresB, valoresC, valoresD, valoresE);
+        renderizarGraficoSaldoTotal(labels, somaPorRegisto);
+    }
+    
+    // ================= GRÁFICOS =================
+    function renderizarGraficoCategorias(labels, da, db, dc, dd, de) {
+        const ctx = document.getElementById('graficoCategorias').getContext('2d');
+        if (graficoCategorias) graficoCategorias.destroy();
+        
+        if (!labels || labels.length === 0) {
+            graficoCategorias = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Sem movimentos'],
+                    datasets: [
+                        { label: '💰 F. Acções', data: [0], borderColor: '#2563eb', borderWidth: 2, pointRadius: 3 },
+                        { label: '📈 F. Monetário', data: [0], borderColor: '#10b981', borderWidth: 2, pointRadius: 3 },
+                        { label: '⭐ PPR', data: [0], borderColor: '#f59e0b', borderWidth: 2, pointRadius: 3 },
+                        { label: '💎 Caixa Fundos', data: [0], borderColor: '#ec489a', borderWidth: 2, pointRadius: 3 },
+                        { label: 'Criptomoedas', data: [0], borderColor: '#8b5cf6', borderWidth: 2, pointRadius: 3 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { ticks: { callback: v => v.toFixed(2) + '€' } } },
+                    plugins: { legend: { position: 'top', labels: { font: { size: 10 } } } }
+                }
+            });
+            return;
+        }
+        
+        graficoCategorias = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    { label: '💰 F. Acções', data: da, borderColor: '#2563eb', backgroundColor: 'transparent', borderWidth: 2.5, pointRadius: 4, pointBackgroundColor: '#2563eb', tension: 0.2, fill: false },
+                    { label: '📈 F. Monetário', data: db, borderColor: '#10b981', backgroundColor: 'transparent', borderWidth: 2.5, pointRadius: 4, pointBackgroundColor: '#10b981', tension: 0.2, fill: false },
+                    { label: '⭐ PPR', data: dc, borderColor: '#f59e0b', backgroundColor: 'transparent', borderWidth: 2.5, pointRadius: 4, pointBackgroundColor: '#f59e0b', tension: 0.2, fill: false },
+                    { label: '💎 Caixa Fundos', data: dd, borderColor: '#ec489a', backgroundColor: 'transparent', borderWidth: 2.5, pointRadius: 4, pointBackgroundColor: '#ec489a', tension: 0.2, fill: false },
+                    { label: '🔄 Outros Fundos', data: de, borderColor: '#8b5cf6', backgroundColor: 'transparent', borderWidth: 2.5, pointRadius: 4, pointBackgroundColor: '#8b5cf6', tension: 0.2, fill: false }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${ctx.raw.toFixed(2)} €` } },
+                    legend: { position: 'top', labels: { font: { size: 10 } } }
+                },
+                scales: {
+                    y: { beginAtZero: true, ticks: { callback: v => v.toFixed(2) + '€' }, title: { display: true, text: 'Valor do movimento (€)', font: { size: 11 } } },
+                    x: { ticks: { maxRotation: 40, minRotation: 35, autoSkip: true, maxTicksLimit: 6 }, title: { display: true, text: 'Registos', font: { size: 11 } } }
+                }
+            }
+        });
+    }
+    
+    function renderizarGraficoSaldoTotal(labels, somaPorRegisto) {
+        const ctx = document.getElementById('graficoSaldoTotal').getContext('2d');
+        if (graficoSaldoTotal) graficoSaldoTotal.destroy();
+        
+        if (!labels || labels.length === 0) {
+            graficoSaldoTotal = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Sem movimentos'],
+                    datasets: [{ label: 'Saldo', data: [0], borderColor: '#764ba2', backgroundColor: 'rgba(118, 75, 162, 0.1)', borderWidth: 3, fill: true }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { ticks: { callback: v => v + '€' } } } }
+            });
+            return;
+        }
+        
+        graficoSaldoTotal = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{ label: '💵 Soma do registo (A+B+C+D+E)', data: somaPorRegisto, borderColor: '#764ba2', backgroundColor: 'rgba(118, 75, 162, 0.1)', borderWidth: 3, pointRadius: 5, pointBackgroundColor: '#764ba2', pointBorderColor: 'white', tension: 0.2, fill: true }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    tooltip: { callbacks: { label: (ctx) => `Valor do registo: ${ctx.raw.toFixed(2)} €` } },
+                    legend: { position: 'top' }
+                },
+                scales: {
+                    y: { beginAtZero: true, ticks: { callback: v => v.toFixed(2) + '€' }, title: { display: true, text: 'Soma dos movimentos (€)', font: { size: 11 } } },
+                    x: { ticks: { maxRotation: 40, minRotation: 35, autoSkip: true, maxTicksLimit: 6 }, title: { display: true, text: 'Registos', font: { size: 11 } } }
+                }
+            }
+        });
+    }
+    
+    // ================= LIMPAR HISTÓRICO =================
+    function limparDados() {
+        if (confirm("⚠️ Apagar todo o histórico de movimentos?")) {
+            historicoEventos = [];
+            localStorage.removeItem('emCaixaEventosRaw5');
+            sinalSelecionado = { A: 'positivo', B: 'positivo', C: 'positivo', D: 'positivo', E: 'positivo' };
+            atualizarBotoesAtivos();
+            document.getElementById('valorA').value = '';
+            document.getElementById('valorB').value = '';
+            document.getElementById('valorC').value = '';
+            document.getElementById('valorD').value = '';
+            document.getElementById('valorE').value = '';
+            atualizarInterface();
+        }
+    }
+    
+    // ================= INICIALIZAÇÃO =================
+    function init() {
+        historicoEventos = JSON.parse(localStorage.getItem('emCaixaEventosRaw5')) || [];
+        
+        inicializarDataHora();
+        configurarBotoesSinal();
+        preencherCamposComUltimoRegisto();
+        
+        const btnRegistro = document.getElementById('btnRegistroMultiplo');
+        if (btnRegistro) btnRegistro.addEventListener('click', registrarEventoCompleto);
+        
+        const resetBtn = document.getElementById('resetBtn');
+        if (resetBtn) resetBtn.addEventListener('click', limparDados);
+        
+        atualizarInterface();
+    }
+    
+    init();
+</script>
+</body>
+</html>
